@@ -14,3 +14,10 @@ class BaseAlert(ABC):
     @abstractmethod
     def format_alert(self, data: Dict[str, Any]) -> str:
         pass
+
+    @abstractmethod
+    def get_id(self, data: Dict[str, Any]) -> str:
+        pass
+
+    def get_ids(self, data: Dict[str, Any]) -> List[str]:
+        return [self.get_id(data)]

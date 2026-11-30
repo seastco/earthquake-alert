@@ -1,6 +1,6 @@
 import boto3
 import logging
-from typing import List
+from typing import List, Union
 from botocore.exceptions import ClientError
 from config.config import Config
 
@@ -13,10 +13,14 @@ class SentAlerts:
         self.logger: logging.Logger = logging.getLogger(__name__)
         self.logger.setLevel(logging.INFO)
 
-    def alert_already_sent(self, alert_id: str) -> bool:
+    def alert_already_sent(self, alert_ids: Union[str, List[str]]) -> bool:
+        if isinstance(alert_ids, str):
+            alert_ids = [alert_ids]
         try:
-            response = self.alerts_table.get_item(Key={"ID": alert_id})
-            return "Item" in response
+            for alert_id in alert_ids:
+                if "Item" in self.alerts_table.get_item(Key={"ID": alert_id}):
+                    return True
+            return False
         except ClientError as e:
             self.logger.error(f"Error checking DynamoDB: {e}")
             raise
