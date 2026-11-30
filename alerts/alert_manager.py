@@ -1,8 +1,12 @@
-from typing import List, Tuple
+import logging
+from typing import List
 from .alert_factory import AlertFactory
 from .notification_service import NotificationService
 from storage.alerts import SentAlerts
 from storage.subscribers import Subscribers
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 
 class AlertManager:
@@ -17,23 +21,23 @@ class AlertManager:
         self.subscribers_table = subscribers_table or Subscribers()
 
     def process_alerts(self, alert_types: List[str]) -> None:
-        alerts_to_send: List[Tuple[str, str]] = []
-        alert_ids_to_store: List[str] = []
+        subscribers = None
 
         for alert_type in alert_types:
             alert = AlertFactory.create_alert(alert_type)
             data = alert.fetch_data()
+            logger.info(f"Fetched {len(data)} {alert_type} candidates")
             for item in data:
-                should_alert = alert.should_alert(item)
-                id = alert.get_id(item)
-                if should_alert and not self.sent_alerts_table.alert_already_sent(id):
-                    message = alert.format_alert(item)
-                    alerts_to_send.append((alert.get_id(item), message))
+                if not alert.should_alert(item):
+                    continue
+                ids = alert.get_ids(item)
+                if self.sent_alerts_table.alert_already_sent(ids):
+                    continue
 
-        if alerts_to_send:
-            subscribers = self.subscribers_table.get_subscribers()
-            for alert_id, message in alerts_to_send:
+                message = alert.format_alert(item)
+                if subscribers is None:
+                    subscribers = self.subscribers_table.get_subscribers()
                 self.notification_service.send_alert(message, subscribers)
-                alert_ids_to_store.append(alert_id)
-
-            self.sent_alerts_table.store_sent_alerts(alert_ids_to_store)
+                # Record immediately after each send so a later failure (or a Lambda timeout)
+                # doesn't cause this alert to be re-sent on the next run.
+                self.sent_alerts_table.store_sent_alerts(ids)

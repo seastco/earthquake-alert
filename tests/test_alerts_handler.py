@@ -29,7 +29,9 @@ class TestMain(unittest.TestCase):
 
         # Initialize and patch AlertManager
         alert_manager = AlertManager(
-            sent_alerts_table=mock_sent_alerts, subscribers_table=mock_subscribers
+            notification_service=MagicMock(),
+            sent_alerts_table=mock_sent_alerts,
+            subscribers_table=mock_subscribers,
         )
         MockAlertManager.return_value = alert_manager
 

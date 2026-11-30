@@ -2,67 +2,68 @@ import unittest
 from unittest.mock import MagicMock, patch
 from alerts.alert_manager import AlertManager
 from alerts.earthquake_alert import EarthquakeAlert
+from tests.test_earthquake_alert import quake
+
+SUBSCRIBERS = ["+1234567890", "+0987654321"]
 
 
 class TestAlertManager(unittest.TestCase):
-    @patch("storage.alerts.SentAlerts")
-    @patch("storage.subscribers.Subscribers")
-    @patch("alerts.alert_manager.NotificationService")
-    @patch("alerts.alert_factory.AlertFactory.create_alert")
-    def test_process_alerts(
-        self, mock_create_alert, MockNotificationService, MockSubscribers, MockSentAlerts
-    ):
-        # Mock storage calls
-        mock_subscribers = MockSubscribers.return_value
-        mock_subscribers.get_subscribers.return_value = [
-            "+1234567890",
-            "+0987654321",
-        ]
-        mock_sent_alerts = MockSentAlerts.return_value
-        mock_sent_alerts.alert_already_sent.return_value = False
-
-        # Mock notification service
-        mock_notification_service = MockNotificationService.return_value
-
-        # Mock alert
-        mock_alert = MagicMock(spec=EarthquakeAlert)
-        mock_alert.fetch_data.return_value = [
-            {
-                "properties": {
-                    "mag": 6.5,
-                    "place": "California",
-                    "time": 1623943442000,
-                },
-                "id": "test1",
-            },
-            {
-                "properties": {"mag": 4.0, "place": "Nevada", "time": 1623943442000},
-                "id": "test2",
-            },
-        ]
-        mock_alert.get_id.return_value = "test1"
-        mock_alert.should_alert.side_effect = lambda item: item["properties"]["mag"] >= 6.0
-        mock_alert.format_alert.side_effect = (
-            lambda item: f"ALERT! {item['properties']['mag']} magnitude earthquake detected {item['properties']['place']} at {item['properties']['time']}"
-        )
-        mock_create_alert.return_value = mock_alert
-
-        # Initialize AlertManager with mocks
-        alert_manager = AlertManager(
-            notification_service=mock_notification_service,
-            sent_alerts_table=mock_sent_alerts,
-            subscribers_table=mock_subscribers,
+    def setUp(self):
+        self.notifications = MagicMock()
+        self.sent_alerts = MagicMock()
+        self.sent_alerts.alert_already_sent.return_value = False
+        self.subscribers = MagicMock()
+        self.subscribers.get_subscribers.return_value = SUBSCRIBERS
+        self.manager = AlertManager(
+            notification_service=self.notifications,
+            sent_alerts_table=self.sent_alerts,
+            subscribers_table=self.subscribers,
         )
 
-        # Process alerts
-        alert_manager.process_alerts(["earthquake"])
+    def run_with(self, features):
+        alert = EarthquakeAlert(session=MagicMock())
+        alert.fetch_data = MagicMock(return_value=features)
+        with patch("alerts.alert_factory.AlertFactory.create_alert", return_value=alert):
+            self.manager.process_alerts(["earthquake"])
 
-        # Verify that send_alert and store_sent_alerts were called the expected number of times
-        expected_message = "ALERT! 6.5 magnitude earthquake detected California at 1623943442000"
-        mock_notification_service.send_alert.assert_called_with(
-            expected_message, ["+1234567890", "+0987654321"]
+    def test_sends_qualifying_alert_and_stores_all_ids(self):
+        self.run_with(
+            [
+                quake(7.4, 51.77, 177.15, id="us1", ids=",us1,ak1,"),
+                quake(4.0, 36.0, -115.0, id="small"),
+            ]
         )
-        mock_sent_alerts.store_sent_alerts.assert_called_once_with(["test1"])
+        self.notifications.send_alert.assert_called_once()
+        message, subscribers = self.notifications.send_alert.call_args[0]
+        self.assertIn("ALERT! 7.4 magnitude earthquake", message)
+        self.assertEqual(subscribers, SUBSCRIBERS)
+        self.sent_alerts.alert_already_sent.assert_called_once_with(["us1", "ak1"])
+        self.sent_alerts.store_sent_alerts.assert_called_once_with(["us1", "ak1"])
+
+    def test_skips_already_sent(self):
+        self.sent_alerts.alert_already_sent.return_value = True
+        self.run_with([quake(7.4, 51.77, 177.15)])
+        self.notifications.send_alert.assert_not_called()
+        self.sent_alerts.store_sent_alerts.assert_not_called()
+        self.subscribers.get_subscribers.assert_not_called()
+
+    def test_no_qualifying_quakes_does_not_touch_storage(self):
+        self.run_with([quake(5.0, 51.77, 177.15)])
+        self.notifications.send_alert.assert_not_called()
+        self.sent_alerts.alert_already_sent.assert_not_called()
+
+    def test_each_alert_stored_before_next_is_sent(self):
+        order = []
+        self.notifications.send_alert.side_effect = lambda m, s: order.append("send")
+        self.sent_alerts.store_sent_alerts.side_effect = lambda ids: order.append(("store", ids))
+        self.run_with([quake(7.4, 51.77, 177.15, id="a"), quake(7.1, 61.3, -150.0, id="b")])
+        self.assertEqual(order, ["send", ("store", ["a"]), "send", ("store", ["b"])])
+
+    def test_failed_send_is_not_marked_sent(self):
+        self.notifications.send_alert.side_effect = RuntimeError("twilio down")
+        with self.assertRaises(RuntimeError):
+            self.run_with([quake(7.4, 51.77, 177.15)])
+        self.sent_alerts.store_sent_alerts.assert_not_called()
 
 
 if __name__ == "__main__":
