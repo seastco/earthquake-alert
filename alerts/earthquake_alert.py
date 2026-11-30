@@ -6,8 +6,6 @@ from urllib3.util.retry import Retry
 from .base_alert import BaseAlert
 from config.config import Config
 
-# (connect, read) seconds. Without a timeout, a hung USGS connection blocks until Lambda kills
-# the whole invocation.
 USGS_TIMEOUT = (3.05, 6)
 USGS_RETRIES = Retry(
     total=2,
@@ -20,20 +18,11 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 
-def _normalize_longitude(lon: float) -> float:
-    return ((lon + 180.0) % 360.0) - 180.0
-
-
 def in_region(lat: float, lon: float, region: Dict[str, Any]) -> bool:
-    """Bounding-box test that supports boxes crossing the antimeridian (min_lon > max_lon)."""
-    if not (region["minlatitude"] <= lat <= region["maxlatitude"]):
-        return False
-    lon = _normalize_longitude(lon)
-    min_lon = _normalize_longitude(region["minlongitude"])
-    max_lon = _normalize_longitude(region["maxlongitude"])
-    if min_lon <= max_lon:
-        return min_lon <= lon <= max_lon
-    return lon >= min_lon or lon <= max_lon
+    return (
+        region["minlatitude"] <= lat <= region["maxlatitude"]
+        and region["minlongitude"] <= lon <= region["maxlongitude"]
+    )
 
 
 class EarthquakeAlert(BaseAlert):
@@ -64,8 +53,7 @@ class EarthquakeAlert(BaseAlert):
         return session
 
     def fetch_data(self) -> List[Dict[str, Any]]:
-        # One worldwide query at the lowest threshold, then filter by region locally. This is a
-        # single network call (instead of one per region) and keeps the geography testable.
+        # One worldwide query at the lowest threshold, then filter by region locally.
         params = {
             "format": "geojson",
             "starttime": self.config.get_start_time(),
@@ -107,8 +95,6 @@ class EarthquakeAlert(BaseAlert):
         return earthquake["id"]
 
     def get_ids(self, earthquake: Dict[str, Any]) -> List[str]:
-        """All network IDs for this event. USGS can switch an event's preferred ID (e.g. from
-        the AK network's ID to the NEIC "us" ID) as solutions arrive, so dedupe on all of them."""
         ids = [self.get_id(earthquake)]
         aliases = (earthquake.get("properties") or {}).get("ids") or ""
         for alias in aliases.split(","):

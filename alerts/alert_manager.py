@@ -38,6 +38,4 @@ class AlertManager:
                 if subscribers is None:
                     subscribers = self.subscribers_table.get_subscribers()
                 self.notification_service.send_alert(message, subscribers)
-                # Record immediately after each send so a later failure (or a Lambda timeout)
-                # doesn't cause this alert to be re-sent on the next run.
                 self.sent_alerts_table.store_sent_alerts(ids)

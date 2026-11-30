@@ -19,7 +19,6 @@ class NotificationService:
         self.logger.setLevel(logging.INFO)
 
     def send_alert(self, message: str, subscribers: List[str]) -> None:
-        # One bad number must not stop everyone else from getting the alert.
         failures = 0
         for phone in subscribers:
             try:
@@ -30,8 +29,6 @@ class NotificationService:
                 self.logger.error(f"Error sending alert to {phone}: {e}")
 
         if subscribers and failures == len(subscribers):
-            # Total failure (e.g. Twilio outage or bad credentials): raise so the alert is not
-            # marked as sent and the next run retries it.
             raise RuntimeError(f"Failed to send alert to all {failures} subscribers")
         if failures:
             self.logger.error(f"Alert failed for {failures}/{len(subscribers)} subscribers")
