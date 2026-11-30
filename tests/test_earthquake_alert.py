@@ -28,6 +28,11 @@ MUST_ALERT = [
     ("1906 M7.9 San Francisco", 7.9, 37.75, -122.55),
     ("2019 M7.1 Ridgecrest", 7.1, 35.77, -117.60),
     ("1700 M9.0 Cascadia", 9.0, 47.00, -125.50),
+    ("1811 M7.5 New Madrid", 7.5, 36.60, -89.60),
+    ("1886 M7.0 Charleston", 7.0, 32.90, -80.00),
+    ("M7.0 Key West", 7.0, 24.55, -81.78),
+    ("M7.0 El Paso", 7.0, 31.76, -106.49),
+    ("M7.0 Nogales, AZ", 7.0, 31.34, -110.94),
 ]
 
 # The Aleutian Trench is intentionally not monitored (see README).
@@ -40,7 +45,9 @@ MUST_NOT_ALERT = [
     ("2012 M7.8 Haida Gwaii, Canada", 7.8, 52.74, -132.10),
     ("M7.5 Whitehorse, Canada", 7.5, 60.72, -135.06),
     ("M6.9 Hawaii, below Hawaii threshold", 6.9, 19.30, -155.00),
-    ("M6.4 California, below CONUS threshold", 6.4, 37.75, -122.55),
+    ("2009 M6.9 Gulf of California, Mexico", 6.9, 29.04, -112.90),
+    ("2015 M6.7 Topolobampo, Mexico", 6.7, 24.91, -109.62),
+    ("M6.4 California, below threshold", 6.4, 37.75, -122.55),
     ("2011 M9.1 Tohoku, Japan", 9.1, 38.30, 142.37),
     ("2017 M8.2 Chiapas, Mexico", 8.2, 15.02, -93.90),
 ]
@@ -63,7 +70,8 @@ class TestRegions(unittest.TestCase):
     def test_matching_region(self):
         self.assertEqual(self.alert.matching_region(quake(7.1, 61.35, -149.96)), "Alaska")
         self.assertEqual(self.alert.matching_region(quake(7.0, 58.30, -134.42)), "Southeast Alaska")
-        self.assertEqual(self.alert.matching_region(quake(7.0, 35.77, -117.6)), "Continental US")
+        self.assertEqual(self.alert.matching_region(quake(7.0, 35.77, -117.6)), "Western US")
+        self.assertEqual(self.alert.matching_region(quake(7.0, 36.60, -89.60)), "Eastern US")
         self.assertEqual(self.alert.matching_region(quake(7.0, 19.3, -155.0)), "Hawaii")
 
     def test_null_magnitude_and_malformed_events_do_not_alert(self):

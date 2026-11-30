@@ -30,7 +30,8 @@ class EarthquakeAlert(BaseAlert):
         self.config: Config = Config()
         self.api_url: str = "https://earthquake.usgs.gov/fdsnws/event/1/query"
         self.regions = [
-            self._region("Continental US", "CONUS"),
+            self._region("Western US", "CONUS_WEST"),
+            self._region("Eastern US", "CONUS_EAST"),
             self._region("Alaska", "ALASKA"),
             self._region("Southeast Alaska", "SE_ALASKA"),
             self._region("Hawaii", "HAWAII"),

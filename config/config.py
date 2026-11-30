@@ -8,11 +8,16 @@ from typing import Dict
 class Config:
     def __init__(self):
         self.config: Dict[str, str] = {
-            "CONUS_MIN_MAGNITUDE": os.getenv("CONUS_MIN_MAGNITUDE", "6.5"),
-            "CONUS_MIN_LATITUDE": os.getenv("CONUS_MIN_LATITUDE", "24.396308"),
-            "CONUS_MAX_LATITUDE": os.getenv("CONUS_MAX_LATITUDE", "51.500000"),
-            "CONUS_MIN_LONGITUDE": os.getenv("CONUS_MIN_LONGITUDE", "-130.000000"),
-            "CONUS_MAX_LONGITUDE": os.getenv("CONUS_MAX_LONGITUDE", "-66.934570"),
+            "CONUS_WEST_MIN_MAGNITUDE": os.getenv("CONUS_WEST_MIN_MAGNITUDE", "6.5"),
+            "CONUS_WEST_MIN_LATITUDE": os.getenv("CONUS_WEST_MIN_LATITUDE", "31.300000"),
+            "CONUS_WEST_MAX_LATITUDE": os.getenv("CONUS_WEST_MAX_LATITUDE", "51.500000"),
+            "CONUS_WEST_MIN_LONGITUDE": os.getenv("CONUS_WEST_MIN_LONGITUDE", "-130.000000"),
+            "CONUS_WEST_MAX_LONGITUDE": os.getenv("CONUS_WEST_MAX_LONGITUDE", "-106.600000"),
+            "CONUS_EAST_MIN_MAGNITUDE": os.getenv("CONUS_EAST_MIN_MAGNITUDE", "6.5"),
+            "CONUS_EAST_MIN_LATITUDE": os.getenv("CONUS_EAST_MIN_LATITUDE", "24.396308"),
+            "CONUS_EAST_MAX_LATITUDE": os.getenv("CONUS_EAST_MAX_LATITUDE", "49.400000"),
+            "CONUS_EAST_MIN_LONGITUDE": os.getenv("CONUS_EAST_MIN_LONGITUDE", "-106.600000"),
+            "CONUS_EAST_MAX_LONGITUDE": os.getenv("CONUS_EAST_MAX_LONGITUDE", "-66.934570"),
             "ALASKA_MIN_MAGNITUDE": os.getenv("ALASKA_MIN_MAGNITUDE", "7.0"),
             "ALASKA_MIN_LATITUDE": os.getenv("ALASKA_MIN_LATITUDE", "56.500000"),
             "ALASKA_MAX_LATITUDE": os.getenv("ALASKA_MAX_LATITUDE", "71.500000"),
