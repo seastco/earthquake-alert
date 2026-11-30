@@ -32,6 +32,7 @@ class EarthquakeAlert(BaseAlert):
         self.regions = [
             self._region("Continental US", "CONUS"),
             self._region("Alaska", "ALASKA"),
+            self._region("Southeast Alaska", "SE_ALASKA"),
             self._region("Hawaii", "HAWAII"),
         ]
         self.session = session or self._build_session()
